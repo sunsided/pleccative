@@ -84,3 +84,13 @@ Complex pleccatives are destroyed loudness. `cargo run --example interference
 --features complex -- 1@0 1@120 1@240` mixes three waves, given as
 `amplitude@degrees`, down to silence. Each wave's pleccative is half of the
 amplitude that it destroyed, checked against the peaks of the sampled waves.
+
+## License
+
+Licensed under any of
+
+- European Union Public Licence 1.2 ([`LICENSE-EUPL`](https://github.com/sunsided/pleccative/blob/main/LICENSE-EUPL))
+- MIT license ([`LICENSE-MIT`](https://github.com/sunsided/pleccative/blob/main/LICENSE-MIT))
+- Apache License 2.0 ([`LICENSE-APACHE`](https://github.com/sunsided/pleccative/blob/main/LICENSE-APACHE))
+
+at your option (`EUPL-1.2 OR MIT OR Apache-2.0`).

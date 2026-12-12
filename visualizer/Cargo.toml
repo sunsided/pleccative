@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.95"
 description = "Draws pleccative numbers, on the desktop and in the browser"
-license = "MIT OR Apache-2.0"
+license = "EUPL-1.2 OR MIT OR Apache-2.0"
 publish = false
 
 [dependencies]
