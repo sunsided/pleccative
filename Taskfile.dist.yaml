@@ -21,6 +21,12 @@ tasks:
     cmds:
       - cargo run --example heat_engine -- {{.CLI_ARGS}}
 
+  run:interference:
+    desc: Run the complex interference example (waves after --, e.g. task run:interference -- 3@0 4@90)
+    preconditions: *cargo
+    cmds:
+      - cargo run --example interference --features complex -- {{.CLI_ARGS}}
+
   test:
     desc: Run unit, property and doc tests (extra arguments after --)
     preconditions: *cargo

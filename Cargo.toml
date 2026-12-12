@@ -18,6 +18,10 @@ num-complex = { version = "0.4.6", optional = true, default-features = false, fe
 [dev-dependencies]
 proptest = "1.5.0"
 
+[[example]]
+name = "interference"
+required-features = ["complex"]
+
 [lints.rust]
 missing_docs = "warn"
 unsafe_code = "forbid"

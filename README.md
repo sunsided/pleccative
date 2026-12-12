@@ -69,3 +69,8 @@ spelled out.
 isobaric expansion (litres) and a negative step as an isochoric pressure
 rise (bar), runs the history as a cycle, and checks that the net work equals
 `-twice_area`: the Heisenberg area is measurable energy.
+
+Complex pleccatives are destroyed loudness. `cargo run --example interference
+--features complex -- 1@0 1@120 1@240` mixes three waves, given as
+`amplitude@degrees`, down to silence. Each wave's pleccative is half of the
+amplitude that it destroyed, checked against the peaks of the sampled waves.
