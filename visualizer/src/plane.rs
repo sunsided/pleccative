@@ -5,6 +5,7 @@ use num_complex::Complex64;
 use pleccative::ComplexFold;
 
 use crate::app::side_by_side;
+use crate::legend::{self, Mark};
 use crate::numbers::caption;
 use crate::palette;
 use crate::plot::Plot;
@@ -13,6 +14,8 @@ use crate::plot::Plot;
 const HEIGHT: f32 = 440.0;
 /// The largest coordinate of a handle.
 const REACH: f64 = 6.0;
+/// The strength of the bands that show the lost length.
+const LOSS_SHADE: f32 = 0.45;
 /// Handles stop at multiples of this distance.
 const SNAP: f64 = 0.5;
 
@@ -92,18 +95,44 @@ impl Plane {
         let walked = self.first.norm() + self.second().norm();
         let away = self.sum.norm();
         let explanation = format!(
-            "Drag the two handles. The walk is {walked:.2} long but ends only {away:.2} away. The \
-             thick lines are the loss: two equal lengths, from the corner to the inscribed circle."
+            "Walk along z, then along w. The walk is {walked:.2} long but ends only {away:.2} away, \
+             so {:.2} is lost.",
+            walked - away
         );
         caption(ui, "Value", &text(self.sum), &explanation);
 
         let reach = Vec2::splat(narrow(REACH));
-        let plot = Plot::new(ui, HEIGHT, -reach, reach);
+        let plot = Plot::new(
+            ui,
+            HEIGHT,
+            ["Real part of the value", "Imaginary part of the value"],
+            -reach,
+            reach,
+        );
         self.first = handle(ui, &plot, "first", self.first);
         self.sum = handle(ui, &plot, "sum", self.sum);
 
         self.draw_loss(&plot);
         self.draw_walk(&plot);
+        legend::show(
+            ui,
+            &[
+                (Mark::Dot(palette::INK), "Drag the blue or the red dot"),
+                (Mark::Dashed(palette::INK), "The direct way to the sum"),
+                (
+                    Mark::Fill(palette::POSITIVE.gamma_multiply(LOSS_SHADE)),
+                    "Half of the lost length, on z",
+                ),
+                (
+                    Mark::Fill(palette::NEGATIVE.gamma_multiply(LOSS_SHADE)),
+                    "The other half, on w",
+                ),
+                (
+                    Mark::Ring(palette::AXIS),
+                    "The circle inside the triangle: it touches where both halves end",
+                ),
+            ],
+        );
     }
 
     /// Draws the inscribed circle and the two lost lengths at the corner.
@@ -127,12 +156,12 @@ impl Plane {
         plot.line(
             corner,
             back,
-            Stroke::new(13.0, palette::POSITIVE.gamma_multiply(0.45)),
+            Stroke::new(13.0, palette::POSITIVE.gamma_multiply(LOSS_SHADE)),
         );
         plot.line(
             corner,
             ahead,
-            Stroke::new(13.0, palette::NEGATIVE.gamma_multiply(0.45)),
+            Stroke::new(13.0, palette::NEGATIVE.gamma_multiply(LOSS_SHADE)),
         );
     }
 
@@ -147,7 +176,9 @@ impl Plane {
 
         plot.dot(corner, 7.0, palette::POSITIVE);
         plot.dot(end, 7.0, palette::NEGATIVE);
-        plot.label(corner, beside, "z", palette::POSITIVE);
+        plot.label(corner / 2.0, beside, "z", palette::POSITIVE);
+        plot.label((corner + end) / 2.0, beside, "w", palette::NEGATIVE);
+        plot.label(Vec2::ZERO, vec2(-8.0, 14.0), "start", palette::INK);
         plot.label(end, beside, "z + w", palette::NEGATIVE);
     }
 
@@ -159,12 +190,21 @@ impl Plane {
             ui,
             "Pleccative",
             &format!("p({})", text(forward)),
-            "This is a separate plane. The arrow is as long as one thick line and points along the \
-             number that came first. If w comes first, the length stays and the direction changes.",
+            "The remembered loss. The arrow is as long as one wide band and points along the number \
+             that came first. If w comes first, only the direction changes.",
         );
 
         let reach = Vec2::splat(narrow(REACH));
-        let plot = Plot::new(ui, HEIGHT, -reach, reach);
+        let plot = Plot::new(
+            ui,
+            HEIGHT,
+            [
+                "Real part of the pleccative",
+                "Imaginary part of the pleccative",
+            ],
+            -reach,
+            reach,
+        );
         if forward.norm() <= 0.0 {
             plot.dot(Vec2::ZERO, 5.0, palette::INK);
             plot.label(

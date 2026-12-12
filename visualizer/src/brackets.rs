@@ -3,6 +3,7 @@
 use eframe::egui::{Stroke, Ui, Vec2, vec2};
 use pleccative::{Fold, History};
 
+use crate::legend::{self, Mark};
 use crate::numbers::caption;
 use crate::palette;
 use crate::plot::Plot;
@@ -22,14 +23,14 @@ pub fn show(ui: &mut Ui, history: &History<i16>) {
         ui,
         "Fold",
         &result,
-        "The value goes right, the signed pleccative goes up. The solid path adds from the left, \
-         the dashed path adds from the right. They agree on the value, not always on the pleccative.",
+        "The same steps, added with two different brackets. Both ways get the same value, but not \
+         always the same pleccative.",
     );
 
     let solid = left_path(history);
     let dashed = right_path(history);
     let (min, max) = bounds(solid.iter().chain(&dashed));
-    let plot = Plot::new(ui, HEIGHT, min, max);
+    let plot = Plot::new(ui, HEIGHT, ["Value", "Signed pleccative"], min, max);
 
     let (from, to) = (position(right), position(left));
     plot.line(from, to, Stroke::new(8.0, palette::GRID));
@@ -40,7 +41,10 @@ pub fn show(ui: &mut Ui, history: &History<i16>) {
         }
     }
 
+    write_steps(&plot, &solid, history.steps().iter());
+    write_steps(&plot, &dashed, history.steps().iter().rev());
     plot.dot(Vec2::ZERO, 3.5, palette::INK);
+    plot.label(Vec2::ZERO, vec2(0.0, 15.0), "start", palette::INK);
     if left != right {
         end_point(&plot, right, "from the right");
     }
@@ -53,6 +57,43 @@ pub fn show(ui: &mut Ui, history: &History<i16>) {
             "from the left"
         },
     );
+    show_legend(ui);
+}
+
+/// Explains the paths and the colors of the results.
+fn show_legend(ui: &mut Ui) {
+    legend::show(
+        ui,
+        &[
+            (
+                Mark::Line(palette::INK),
+                "From the left: add the first two steps first",
+            ),
+            (
+                Mark::Dashed(palette::INK),
+                "From the right: add the last two steps first",
+            ),
+            (
+                Mark::Dot(palette::POSITIVE),
+                "A result where the positive side came first",
+            ),
+            (
+                Mark::Dot(palette::NEGATIVE),
+                "A result where the negative side came first",
+            ),
+        ],
+    );
+}
+
+/// Writes the size of each step next to its piece of the path.
+fn write_steps<'a>(plot: &Plot, path: &[Vec2], steps: impl Iterator<Item = &'a i16>) {
+    for (pair, &step) in path.windows(2).zip(steps) {
+        let &[from, to] = pair else { continue };
+        if step != 0 {
+            let text = format!("{step:+}");
+            plot.label((from + to) / 2.0, Vec2::ZERO, &text, palette::ink_for(step));
+        }
+    }
 }
 
 /// Draws the end of a path in the ink of its pleccative sign.

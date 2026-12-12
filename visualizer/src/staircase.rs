@@ -4,12 +4,15 @@ use eframe::egui::{Align, CursorIcon, Layout, Rect, Sense, Stroke, Ui, Vec2, vec
 use pleccative::{Heisenberg, History};
 
 use crate::app::side_by_side;
+use crate::legend::{self, Mark};
 use crate::numbers::caption;
 use crate::palette;
 use crate::plot::Plot;
 
 /// The height of the drawing, in screen points.
-const HEIGHT: f32 = 460.0;
+const HEIGHT: f32 = 520.0;
+/// The strength of the shade between the staircase and its chord.
+const SHADE: f32 = 0.28;
 
 /// A piece of the area between the staircase and its chord.
 struct Strip {
@@ -48,7 +51,16 @@ fn history(steps: &[i16]) -> History<i16> {
 fn drawing(ui: &mut Ui, steps: &mut [i16]) {
     let points = corners(steps);
     let end = points.last().copied().unwrap_or_default();
-    let plot = Plot::new(ui, HEIGHT, Vec2::ZERO, end);
+    let plot = Plot::new(
+        ui,
+        HEIGHT,
+        [
+            "Credits: sum of the positive steps",
+            "Debits: sum of the negative steps",
+        ],
+        Vec2::ZERO,
+        end,
+    );
 
     for strip in strips(&points) {
         let ink = if strip.signed_area > 0.0 {
@@ -56,7 +68,7 @@ fn drawing(ui: &mut Ui, steps: &mut [i16]) {
         } else {
             palette::NEGATIVE
         };
-        plot.fill(&strip.corners, ink.gamma_multiply(0.28));
+        plot.fill(&strip.corners, ink.gamma_multiply(SHADE));
     }
 
     draw_limits(&plot, end);
@@ -69,8 +81,55 @@ fn drawing(ui: &mut Ui, steps: &mut [i16]) {
 
     plot.dot(Vec2::ZERO, 4.0, palette::INK);
     plot.dot(end, 4.0, palette::INK);
+    write_labels(&plot, &points, steps);
     if let Some(corner) = clicked_corner(ui, &plot, &points) {
         steps.swap(corner - 1, corner);
+    }
+}
+
+/// Writes the size of each step and each area, and the names of both ends.
+fn write_labels(plot: &Plot, points: &[Vec2], steps: &[i16]) {
+    let end = points.last().copied().unwrap_or_default();
+    let along = end.normalized();
+
+    plot.label(Vec2::ZERO, vec2(-8.0, 14.0), "start", palette::INK);
+    plot.label(end, vec2(0.0, -16.0), "end", palette::INK);
+
+    for (pair, &step) in points.windows(2).zip(steps) {
+        let &[from, to] = pair else { continue };
+        if step == 0 {
+            continue;
+        }
+
+        let middle = (from + to) / 2.0;
+        let outward = if depth(middle, along) >= 0.0 {
+            1.0
+        } else {
+            -1.0
+        };
+        let offset = if step > 0 {
+            vec2(0.0, 15.0)
+        } else {
+            vec2(10.0, 0.0)
+        };
+        plot.label(
+            middle,
+            offset * outward,
+            &format!("{step:+}"),
+            palette::ink_for(step),
+        );
+    }
+
+    let smallest = end.x * end.y * 0.04;
+    for (center, area) in lobes(&strips(points)) {
+        if area.abs() > smallest {
+            plot.label(
+                center,
+                Vec2::ZERO,
+                &format!("area {:+}", (area * 100.0).round() / 100.0),
+                palette::INK,
+            );
+        }
     }
 }
 
@@ -141,9 +200,32 @@ fn reading(ui: &mut Ui, total: Heisenberg<i16>) {
     ui.add_space(12.0);
     orientation_scale(ui, total.orientation());
     ui.add_space(12.0);
-    ui.label(
-        "Click a corner to swap the two steps that meet there. The value and the pleccative stay, \
-         only the area changes.",
+    legend::show(
+        ui,
+        &[
+            (Mark::Line(palette::POSITIVE), "A positive step"),
+            (Mark::Line(palette::NEGATIVE), "A negative step"),
+            (
+                Mark::Line(palette::INK),
+                "The direct way from start to end, with no order",
+            ),
+            (
+                Mark::Fill(palette::POSITIVE.gamma_multiply(SHADE)),
+                "Positive steps came early: this area counts plus",
+            ),
+            (
+                Mark::Fill(palette::NEGATIVE.gamma_multiply(SHADE)),
+                "Negative steps came early: this area counts minus",
+            ),
+            (
+                Mark::Dashed(palette::AXIS),
+                "The limits: all positive steps first, or all negative steps first",
+            ),
+            (
+                Mark::Ring(palette::INK),
+                "Click to swap the two steps that meet here. Only the area changes.",
+            ),
+        ],
     );
 }
 
@@ -203,12 +285,11 @@ fn strips(points: &[Vec2]) -> Vec<Strip> {
         return Vec::new();
     };
     let along = end.normalized();
-    let depth = |point: Vec2| point.x * along.y - point.y * along.x;
 
     let mut strips = Vec::new();
     for pair in points.windows(2) {
         let &[from, to] = pair else { continue };
-        let (start, stop) = (depth(from), depth(to));
+        let (start, stop) = (depth(from, along), depth(to, along));
 
         if start * stop < 0.0 {
             let crossing = from + (to - from) * (start / (start - stop));
@@ -222,15 +303,38 @@ fn strips(points: &[Vec2]) -> Vec<Strip> {
     strips
 }
 
+/// Returns the distance of a point below the chord. It is negative above the
+/// chord. The unit vector `along` is the direction of the chord.
+fn depth(point: Vec2, along: Vec2) -> f32 {
+    point.x * along.y - point.y * along.x
+}
+
+/// Joins adjacent strips on the same side of the chord. Returns the center of
+/// the largest strip and the signed area of each joined shape. The center of
+/// the full shape can be outside the shape, because the staircase has corners.
+fn lobes(strips: &[Strip]) -> Vec<(Vec2, f32)> {
+    strips
+        .chunk_by(|left, right| left.signed_area * right.signed_area > 0.0)
+        .filter_map(|lobe| {
+            let area = lobe.iter().map(|strip| strip.signed_area).sum();
+            let largest = lobe
+                .iter()
+                .max_by(|left, right| left.signed_area.abs().total_cmp(&right.signed_area.abs()))?;
+            let sum = largest.corners.iter().fold(Vec2::ZERO, |sum, &at| sum + at);
+
+            Some((sum / 4.0, area))
+        })
+        .collect()
+}
+
 /// Returns the strip between a piece of the staircase and the chord. The unit
 /// vector `along` is the direction of the chord.
 fn strip(from: Vec2, to: Vec2, along: Vec2) -> Strip {
-    let depth = |point: Vec2| point.x * along.y - point.y * along.x;
     let width = (to - from).dot(along);
 
     Strip {
         corners: [from, to, along * to.dot(along), along * from.dot(along)],
-        signed_area: f32::midpoint(depth(from), depth(to)) * width,
+        signed_area: f32::midpoint(depth(from, along), depth(to, along)) * width,
     }
 }
 

@@ -12,8 +12,9 @@ const MAX_CELL: f32 = 30.0;
 /// Shows the ledger with credits in the top row and debits in the bottom row.
 pub fn show(ui: &mut Ui, ledger: Ledger<i16>) {
     let explanation = format!(
-        "{} in, {} out. Each outlined pair cancels, and the ledger keeps it. The order is lost.",
-        ledger.credits, ledger.debits
+        "Each blue square is +1, each red square is −1. An outline joins a pair that cancels: {} \
+         here. The order is lost.",
+        ledger.pleccative_count()
     );
     caption(ui, "Ledger", &ledger.to_string(), &explanation);
 

@@ -56,6 +56,10 @@ impl Visualizer {
     fn content(&mut self, ui: &mut Ui) {
         ui.set_max_width(ui.available_width().min(MAX_WIDTH));
         self.header(ui);
+        ui.label(
+            "5 − 5 is 0, but five pairs of +1 and −1 cancelled on the way. A pleccative is that \
+             remembered zero: p5.",
+        );
         ui.add_space(8.0);
 
         match self.page {

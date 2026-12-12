@@ -6,6 +6,7 @@
 
 mod app;
 mod brackets;
+mod legend;
 mod numbers;
 mod pairs;
 mod palette;
