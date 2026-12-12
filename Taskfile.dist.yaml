@@ -8,12 +8,12 @@ tasks:
     silent: true
 
   build:
-    desc: Build the library and examples with all features
+    desc: Build the library, examples and visualizer with all features
     preconditions: &cargo
       - sh: command -v cargo
         msg: "cargo not found — install Rust from https://rustup.rs/"
     cmds:
-      - cargo build --all-targets --all-features
+      - cargo build --workspace --all-targets --all-features
 
   run:
     desc: Run the heat engine example (steps after --, e.g. task run -- -5 5)
@@ -27,32 +27,57 @@ tasks:
     cmds:
       - cargo run --example interference --features complex -- {{.CLI_ARGS}}
 
+  run:visualizer:
+    desc: Open the visualizer in a desktop window
+    preconditions: *cargo
+    cmds:
+      - cargo run --release --package pleccative-visualizer
+
+  dev:
+    desc: Serve the visualizer locally and rebuild on changes
+    dir: visualizer
+    preconditions: &trunk
+      - sh: command -v trunk
+        msg: "trunk not found — cargo install trunk"
+      - sh: rustup target list --installed | grep -qx wasm32-unknown-unknown
+        msg: "WASM target missing — rustup target add wasm32-unknown-unknown"
+    cmds:
+      - trunk serve
+
+  build:web:
+    desc: Build the visualizer for the browser into visualizer/dist/
+    dir: visualizer
+    preconditions: *trunk
+    cmds:
+      # relative URLs, because GitHub Pages serves the site from a subdirectory
+      - trunk build --release --locked --public-url ./
+
   test:
     desc: Run unit, property and doc tests (extra arguments after --)
     preconditions: *cargo
     cmds:
-      - cargo test --all-features {{.CLI_ARGS}}
+      - cargo test --workspace --all-features {{.CLI_ARGS}}
 
   fmt:
     desc: Format the code
     aliases: [format]
     preconditions: *cargo
     cmds:
-      - cargo fmt
+      - cargo fmt --all
 
   lint:
     desc: Run clippy with and without optional features, with warnings as errors
     preconditions: *cargo
     cmds:
       - cargo clippy --all-targets -- -D warnings
-      - cargo clippy --all-targets --all-features -- -D warnings
+      - cargo clippy --workspace --all-targets --all-features -- -D warnings
 
   lint:fix:
     desc: Apply clippy's automatic fixes, then format
     aliases: [fix]
     preconditions: *cargo
     cmds:
-      - cargo clippy --all-targets --all-features --fix --allow-dirty --allow-staged --allow-no-vcs
+      - cargo clippy --workspace --all-targets --all-features --fix --allow-dirty --allow-staged --allow-no-vcs
       - task: fmt
 
   docs:
@@ -67,7 +92,7 @@ tasks:
     desc: Run all static checks (formatting and clippy) without changing files
     preconditions: *cargo
     cmds:
-      - cargo fmt --check
+      - cargo fmt --all --check
       - task: lint
 
   ci:

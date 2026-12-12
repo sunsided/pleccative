@@ -1,0 +1,19 @@
+[package]
+name = "pleccative-visualizer"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+description = "Draws pleccative numbers, on the desktop and in the browser"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+eframe = { version = "0.38", default-features = false, features = ["accesskit", "default_fonts", "glow", "links", "wayland", "x11"] }
+num-complex = "0.4.6"
+pleccative = { path = "..", features = ["complex"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen-futures = "0.4"
+
+[lints]
+workspace = true

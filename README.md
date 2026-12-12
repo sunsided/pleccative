@@ -54,6 +54,16 @@ every operation is exact. The crate is `no_std` (it needs `alloc` for
   pleccative is half the triangle-inequality shortfall pointing along the
   first operand. Adds a dependency on `num-complex`.
 
+## Visualizer
+
+`task run:visualizer` opens a window that draws a sum in every model. The
+Heisenberg staircase comes first: swap two steps at a corner and watch the
+area change while the value stays. A second page draws the complex pleccative
+as the tangent from the corner of a triangle to its inscribed circle.
+`task dev` serves the same program in the browser, and the Pages workflow
+publishes it to <https://sunsided.github.io/pleccative/>. It lives in
+`visualizer/` and is not part of the published crate.
+
 ## What the tests pin down
 
 `tests/it` checks each model's laws with property tests: the ledger is a

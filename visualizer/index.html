@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pleccatives</title>
+  <meta name="description" content="Draw sums that remember what cancelled.">
+  <link rel="icon" href="data:,">
+  <link data-trunk rel="rust" data-wasm-opt="z">
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #f7f9fc; color: #1b2a41; }
+    canvas { display: block; width: 100%; height: 100%; }
+    p { position: fixed; inset: 0; margin: 2rem; font: 1rem/1.5 system-ui, sans-serif; }
+  </style>
+</head>
+<body>
+  <canvas id="visualizer" aria-label="Interactive drawings of pleccative numbers"></canvas>
+  <p id="status">Loading the visualizer…</p>
+  <noscript><p>The visualizer needs JavaScript and WebAssembly. <a href="https://github.com/sunsided/pleccative">Read about the numbers on GitHub</a>.</p></noscript>
+</body>
+</html>
