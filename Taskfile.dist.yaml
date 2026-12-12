@@ -1,0 +1,78 @@
+# https://taskfile.dev
+version: '3'
+
+tasks:
+  default:
+    cmds:
+      - task --list --sort=none
+    silent: true
+
+  build:
+    desc: Build the library and examples with all features
+    preconditions: &cargo
+      - sh: command -v cargo
+        msg: "cargo not found — install Rust from https://rustup.rs/"
+    cmds:
+      - cargo build --all-targets --all-features
+
+  run:
+    desc: Run the heat engine example (steps after --, e.g. task run -- -5 5)
+    preconditions: *cargo
+    cmds:
+      - cargo run --example heat_engine -- {{.CLI_ARGS}}
+
+  test:
+    desc: Run unit, property and doc tests (extra arguments after --)
+    preconditions: *cargo
+    cmds:
+      - cargo test --all-features {{.CLI_ARGS}}
+
+  fmt:
+    desc: Format the code
+    aliases: [format]
+    preconditions: *cargo
+    cmds:
+      - cargo fmt
+
+  lint:
+    desc: Run clippy with and without optional features, with warnings as errors
+    preconditions: *cargo
+    cmds:
+      - cargo clippy --all-targets -- -D warnings
+      - cargo clippy --all-targets --all-features -- -D warnings
+
+  lint:fix:
+    desc: Apply clippy's automatic fixes, then format
+    aliases: [fix]
+    preconditions: *cargo
+    cmds:
+      - cargo clippy --all-targets --all-features --fix --allow-dirty --allow-staged --allow-no-vcs
+      - task: fmt
+
+  docs:
+    desc: Build the docs, with warnings as errors (--open after -- to view them)
+    preconditions: *cargo
+    env:
+      RUSTDOCFLAGS: -D warnings
+    cmds:
+      - cargo doc --no-deps --all-features {{.CLI_ARGS}}
+
+  check:
+    desc: Run all static checks (formatting and clippy) without changing files
+    preconditions: *cargo
+    cmds:
+      - cargo fmt --check
+      - task: lint
+
+  ci:
+    desc: Run the static checks, tests and docs build
+    cmds:
+      - task: check
+      - task: test
+      - task: docs
+
+  clean:
+    desc: Remove build output
+    preconditions: *cargo
+    cmds:
+      - cargo clean
